@@ -1,0 +1,5 @@
+numpy>=1.24,<2
+scipy>=1.10,<1.15
+SoundCard==0.4.3
+faster-whisper>=1.1,<2
+requests>=2.31,<3
