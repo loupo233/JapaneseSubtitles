@@ -30,4 +30,12 @@ NVIDIA CUDA 需要兼容的 NVIDIA 驱动、CUDA 12、cuBLAS 和 cuDNN 9 运行�
 
 ## 构建 Windows 程序包
 
-安装 Python 3.11，在虚拟环境中安装 requirements.txt 和 PyInstaller，然后运行 `build.ps1`。发布目录在 `dist/JapaneseSubtitles`。
+安装 Python 3.11 后，在项目目录执行以下命令。
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt pyinstaller hf_xet
+.\build.ps1
+```
+
+发布目录在 `dist/JapaneseSubtitles`。本仓库保存源码，模型和构建产物不纳入版本控制。
