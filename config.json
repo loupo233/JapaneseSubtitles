@@ -1,0 +1,9 @@
+{
+  "windowTitle": "日中实时字幕",
+  "windowWidth": 780,
+  "windowHeight": 510,
+  "fontSize": 10,
+  "japaneseFontSize": 13,
+  "translationFontSize": 17,
+  "alwaysOnTop": true
+}
