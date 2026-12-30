@@ -1,5 +1,6 @@
 import datetime
 import ctypes
+import json
 import logging
 import os
 import queue
@@ -9,6 +10,22 @@ import threading
 import time
 import tkinter as tk
 from tkinter import ttk, messagebox
+
+def load_config():
+    base = os.path.dirname(sys.executable if getattr(sys, "frozen", False) else os.path.abspath(__file__))
+    defaults = {"windowTitle": "日中实时字幕", "windowWidth": 780, "windowHeight": 510,
+                "fontSize": 10, "japaneseFontSize": 13, "translationFontSize": 17,
+                "alwaysOnTop": True}
+    try:
+        with open(os.path.join(base, "config.json"), encoding="utf-8-sig") as f:
+            data = json.load(f)
+        for key, default in defaults.items():
+            value = data.get(key, default)
+            if type(value) is type(default):
+                defaults[key] = value
+    except (OSError, ValueError, AttributeError):
+        logging.warning("Cannot read config.json; using defaults")
+    return defaults
 
 def enable_dpi():
     if sys.platform != "win32":
@@ -21,7 +38,7 @@ def enable_dpi():
         except (AttributeError, OSError):
             pass
 
-def configure_fonts(root):
+def configure_fonts(root, config):
     from tkinter import font
     dpi = 96
     if sys.platform == "win32":
@@ -33,10 +50,11 @@ def configure_fonts(root):
             dpi = round(root.winfo_fpixels("1i"))
     root.tk.call("tk", "scaling", dpi / 72)
     for name in ("TkDefaultFont", "TkTextFont", "TkMenuFont", "TkHeadingFont"):
-        font.nametofont(name).configure(family="Microsoft YaHei UI", size=10)
+        font.nametofont(name).configure(family="Microsoft YaHei UI", size=max(8, min(32, config["fontSize"])))
     style = ttk.Style(root)
-    style.configure(".", font=("Microsoft YaHei UI", 10))
-    style.configure("Treeview", font=("Yu Gothic UI", 13), rowheight=round(30 * dpi / 96))
+    style.configure(".", font=("Microsoft YaHei UI", max(8, min(32, config["fontSize"]))))
+    ja_size = max(8, min(48, config["japaneseFontSize"]))
+    style.configure("Treeview", font=("Yu Gothic UI", ja_size), rowheight=round(max(30, ja_size * 2.1) * dpi / 96))
     style.configure("Treeview.Heading", font=("Microsoft YaHei UI", 10))
     return dpi / 96
 
@@ -110,9 +128,12 @@ def translate(text, provider, proxy, key, region, tier):
 class SubtitleApp:
     def __init__(self, root):
         self.root = root
-        root.title("日中实时字幕")
-        scale = configure_fonts(root)
-        root.geometry(f"{round(780 * scale)}x{round(510 * scale)}")
+        config = load_config()
+        root.title(config["windowTitle"])
+        scale = configure_fonts(root, config)
+        width = max(540, min(3000, config["windowWidth"]))
+        height = max(360, min(2000, config["windowHeight"]))
+        root.geometry(f"{round(width * scale)}x{round(height * scale)}")
         root.minsize(round(540 * scale), round(360 * scale))
         self.events = queue.Queue()
         self.jobs = queue.Queue(maxsize=1)
@@ -123,13 +144,13 @@ class SubtitleApp:
         self.latest = None
         self.sentences = {}
         self.settings = {"provider": "Google", "proxy": "", "key": "", "region": "", "tier": "Free"}
-        self.topmost = tk.BooleanVar(value=True)
+        self.topmost = tk.BooleanVar(value=config["alwaysOnTop"])
         self.online = tk.BooleanVar(value=False)
         self.device = tk.StringVar(value="CPU")
         self.model = tk.StringVar(value="small")
         self.status = tk.StringVar(value="准备就绪")
         self.mode = tk.StringVar(value="跟随最新一句")
-        root.attributes("-topmost", True)
+        root.attributes("-topmost", self.topmost.get())
         controls = ttk.Frame(root, padding=8)
         controls.pack(fill="x")
         ttk.Label(controls, text="运算").pack(side="left")
@@ -162,7 +183,7 @@ class SubtitleApp:
         self.tree.bind("<ButtonRelease-1>", self.clicked)
         self.tree.bind("<KeyRelease>", self.key_selected)
         ttk.Label(root, text="中文", padding=(10, 8)).pack(anchor="w")
-        self.zh = tk.Text(root, height=3, wrap="word", font=("Microsoft YaHei UI", 17), bg="#20242c", fg="#b6e3ff", padx=10, pady=8)
+        self.zh = tk.Text(root, height=3, wrap="word", font=("Microsoft YaHei UI", max(8, min(48, config["translationFontSize"]))), bg="#20242c", fg="#b6e3ff", padx=10, pady=8)
         self.zh.pack(fill="x", padx=10)
         ttk.Label(root, textvariable=self.status, wraplength=720, padding=8).pack(fill="x")
         root.protocol("WM_DELETE_WINDOW", self.close)
