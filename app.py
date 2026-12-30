@@ -128,6 +128,12 @@ def translate(text, provider, proxy, key, region, tier):
 class SubtitleApp:
     def __init__(self, root):
         self.root = root
+        icon = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__))), "icon.ico")
+        if os.path.isfile(icon):
+            try:
+                root.iconbitmap(default=icon)
+            except tk.TclError:
+                logging.warning("Unable to set window icon")
         config = load_config()
         root.title(config["windowTitle"])
         scale = configure_fonts(root, config)
